@@ -136,10 +136,14 @@ async def appliquer(op) -> dict:
     atelier = Path(tempfile.mkdtemp(prefix="unisson-convertir-"))
     try:
         remplacements = []
-        for p in convertibles:
-            cible = atelier / f"{p['track_id']}.mp3"
-            await conversion.convertir(ctx().chemin_disque(p["source"]), cible, p["debit_cible"], p["duree"])
-            remplacements.append({"track_id": p["track_id"], "fichier": str(cible), "nom": p["nom_cible"]})
+        # Le verrou commun du cœur, tenu pour tout l'album : jamais un encodage
+        # MP3 en même temps qu'une conversion FLAC. Approuvé au tampon par
+        # l'opérateur, c'est un geste (il passe devant une passe de fond).
+        async with ctx().conversion.tour("geste"):
+            for p in convertibles:
+                cible = atelier / f"{p['track_id']}.mp3"
+                await conversion.convertir(ctx().chemin_disque(p["source"]), cible, p["debit_cible"], p["duree"])
+                remplacements.append({"track_id": p["track_id"], "fichier": str(cible), "nom": p["nom_cible"]})
         resultat = await ctx().remplacer_pistes(op, remplacements)
     finally:
         # Le dossier temporaire est le nôtre, hors de /music : le cœur a

@@ -405,6 +405,36 @@ async def test_pendant_un_scan_rien_n_est_encode(client, db_session, album, disq
     assert encodages == []
 
 
+@ffmpeg
+async def test_l_encodage_attend_une_conversion_flac_du_coeur(client, db_session, album, disque, monkeypatch):
+    """Un seul verrou de conversion dans le processus (#1488) : tant qu'une
+    conversion FLAC du cœur tient le tour, aucun WMA ne s'encode ; dès qu'elle
+    le rend, l'album part."""
+    from backend.services import conversion_sans_perte as moteur
+    from backend.services.file_ops import apply_staged_batch
+    from unisson_plugins.convertir import conversion
+
+    op_id = await _tamponner(client, album["id"], album["pistes"])
+    encodages = []
+
+    async def compter(*a, **k):
+        encodages.append(a)
+        raise conversion.EchecConversion("encodage", "arrêt du test")
+
+    monkeypatch.setattr(conversion, "convertir", compter)
+
+    async with moteur.tour("geste"):
+        lot = asyncio.create_task(apply_staged_batch([op_id]))
+        for _ in range(40):  # 2 s : l'aperçu est fini bien avant
+            await asyncio.sleep(0.05)
+            if encodages or lot.done():
+                break
+        assert (encodages, lot.done()) == ([], False)
+    await asyncio.wait_for(lot, 30)
+
+    assert len(encodages) == 1
+
+
 # ── Une bibliothèque sur un autre volume (spec 025 US3) ──────────────────
 
 
