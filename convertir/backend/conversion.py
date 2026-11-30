@@ -411,7 +411,9 @@ async def convertir(source: Path, cible: Path, debit: int, duree_source: float |
     # WMA tagué (2,40 s annoncées pour 2 s réelles). Une source abîmée garde
     # son en-tête : c'est l'écart avec lui qui la trahit.
     duree_source = await asyncio.to_thread(_duree_entete, source) or duree_source
-    delai = max(120.0, 2 * (duree_source or 0) + 60)
+    # Le délai du cœur pour une conversion : sous `ionice -c 3`, un encodage
+    # peut attendre le disque derrière la lecture en cours.
+    delai = 120.0 + 4 * (duree_source or 0)
     code, _, erreur = await _executer(
         "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(source),
         "-map", "0:a:0", "-map_metadata", "-1", "-vn",

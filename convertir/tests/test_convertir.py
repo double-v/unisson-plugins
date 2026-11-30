@@ -435,6 +435,33 @@ async def test_l_encodage_attend_une_conversion_flac_du_coeur(client, db_session
     assert len(encodages) == 1
 
 
+@ffmpeg
+async def test_un_scan_lance_pendant_l_attente_du_tour_empeche_l_encodage(
+        client, db_session, album, disque, monkeypatch):
+    """Le scan se juge une fois le tour obtenu : l'attente peut durer tout un
+    album FLAC, qui enfile ensuite son scan (#1488)."""
+    from backend.services import conversion_sans_perte as moteur
+    from backend.services.file_ops import apply_staged_batch
+    from unisson_plugins.convertir import conversion
+
+    op_id = await _tamponner(client, album["id"], album["pistes"])
+    encodages = []
+
+    async def compter(*a, **k):
+        encodages.append(a)
+
+    monkeypatch.setattr(conversion, "convertir", compter)
+
+    async with moteur.tour("geste"):
+        lot = asyncio.create_task(apply_staged_batch([op_id]))
+        await asyncio.sleep(0.5)
+        db_session.add(ScanRun(status="running", started_at=datetime.now(timezone.utc).isoformat()))
+        await db_session.commit()
+    await asyncio.wait_for(lot, 30)
+
+    assert encodages == []
+
+
 # ── Une bibliothèque sur un autre volume (spec 025 US3) ──────────────────
 
 

@@ -123,15 +123,6 @@ async def appliquer(op) -> dict:
         raise RefusRemplacement("ffmpeg_absent", "ffmpeg et ffprobe sont introuvables")
     if not ctx().mode_edition():
         raise PermissionError("Edit mode is not enabled")
-    async with ctx().session() as s:
-        if await scan_en_cours(s):
-            raise RefusRemplacement("scan_en_cours", "un scan tourne : la conversion attendra qu'il finisse")
-    vue = await apercu(op.target_id)
-    if vue is None:
-        raise RefusRemplacement("album_introuvable", f"album {op.target_id}")
-    convertibles = [p for p in vue["pistes"] if p["convertible"]]
-    if sorted(p["track_id"] for p in convertibles) != _attendues(op) or not convertibles:
-        raise RefusRemplacement("perime", "l'album a changé depuis l'aperçu")
 
     atelier = Path(tempfile.mkdtemp(prefix="unisson-convertir-"))
     try:
@@ -139,7 +130,18 @@ async def appliquer(op) -> dict:
         # Le verrou commun du cœur, tenu pour tout l'album : jamais un encodage
         # MP3 en même temps qu'une conversion FLAC. Approuvé au tampon par
         # l'opérateur, c'est un geste (il passe devant une passe de fond).
+        # Scan et aperçu se jugent **une fois le tour obtenu** : l'attente peut
+        # durer tout un album FLAC, qui enfile ensuite son propre scan.
         async with ctx().conversion.tour("geste"):
+            async with ctx().session() as s:
+                if await scan_en_cours(s):
+                    raise RefusRemplacement("scan_en_cours", "un scan tourne : la conversion attendra qu'il finisse")
+            vue = await apercu(op.target_id)
+            if vue is None:
+                raise RefusRemplacement("album_introuvable", f"album {op.target_id}")
+            convertibles = [p for p in vue["pistes"] if p["convertible"]]
+            if sorted(p["track_id"] for p in convertibles) != _attendues(op) or not convertibles:
+                raise RefusRemplacement("perime", "l'album a changé depuis l'aperçu")
             for p in convertibles:
                 cible = atelier / f"{p['track_id']}.mp3"
                 await conversion.convertir(ctx().chemin_disque(p["source"]), cible, p["debit_cible"], p["duree"])
