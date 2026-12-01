@@ -6,7 +6,11 @@ qualité) et l'application lisent **la même** décision (`decider`) — ce que
 l'écran annonce est ce que le geste fera. Le contrôle final relit le fichier
 écrit : un MP3 tronqué, raccourci ou sans ses tags n'est jamais posé.
 
-Les sous-processus ont un délai et sont tués à l'annulation ; tout ce qui
+La sonde, le lanceur et le verrou sont ceux du cœur (`ctx.conversion`,
+cœur ≥ 0.25, #1488) : un seul exécuteur dans le processus, sous `nice` et
+`ionice`, avec un délai qui tue le processus, et une conversion MP3 ne tourne
+jamais en même temps qu'une conversion FLAC du cœur. Ce module garde ses
+décisions **avec perte** (palier, contrôle de durée et de tags). Tout ce qui
 lit ou écrit des tags (mutagen, synchrone) tourne hors de la boucle
 d'événements — un fichier tordu ne fige jamais le serveur.
 """
@@ -14,12 +18,13 @@ d'événements — un fichier tordu ne fige jamais le serveur.
 from __future__ import annotations
 
 import asyncio
-import json
 import re
 import shutil
 import struct
 from dataclasses import asdict, dataclass, field
 from pathlib import Path, PurePosixPath
+
+from unisson.plugin import EchecConversion as EchecMoteur
 
 # Les débits d'un MP3 MPEG-1 couche III : la cible est le premier palier
 # **au moins égal** à la source. Jamais moins (on perdrait encore), jamais
@@ -38,8 +43,20 @@ CODEC_SANS_PERTE = "wmalossless"
 # d'octets écrasés sur 30 s).
 TOLERANCE_DUREE = 0.15
 
-DELAI_SONDE = 30  # s
-_sondes = asyncio.Semaphore(4)  # l'aperçu d'un album de 40 pistes ne lance pas 40 ffprobe d'un coup
+# `ctx.conversion`, posé par `enregistrer` : la sonde (quatre à la fois, un
+# délai), le lanceur et le verrou du cœur.
+_moteur: dict = {}
+
+
+def brancher(moteur) -> None:
+    _moteur["m"] = moteur
+
+
+def moteur():
+    try:
+        return _moteur["m"]
+    except KeyError:
+        raise RuntimeError("le plugin convertir n'est pas chargé : pas de moteur de conversion") from None
 
 
 def ffmpeg_disponible() -> bool:
@@ -64,58 +81,29 @@ class EchecConversion(ValueError):
 
 
 async def _executer(*args: str, delai: float) -> tuple[int, bytes, bytes]:
-    """Lance une commande ; au-delà de `delai` secondes, ou si la tâche est
-    annulée, le processus est tué — il ne survit jamais au geste."""
-    proc = await asyncio.create_subprocess_exec(
-        *args, stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
-    )
+    """Lance une commande par le lanceur du cœur ; au-delà de `delai`
+    secondes, ou si la tâche est annulée, le processus est tué — il ne
+    survit jamais au geste. Les motifs du moteur sont rendus dans ceux du
+    plugin, que l'écran et le tampon connaissent."""
     try:
-        sortie, erreur = await asyncio.wait_for(proc.communicate(), delai)
-    except BaseException as e:
-        if proc.returncode is None:
-            proc.kill()
-            await proc.wait()
-        if isinstance(e, asyncio.TimeoutError):
+        return await moteur().executer(*args, delai=delai)
+    except EchecMoteur as e:
+        if e.motif == "conversion_delai":
             raise EchecConversion("delai", f"{args[0]} n'a pas fini en {delai:.0f} s") from None
-        raise
-    return proc.returncode, sortie, erreur
+        raise EchecConversion(e.motif, str(e)) from None
 
 
 async def sonder(fichier: Path) -> dict | None:
-    """Codec, débit (kbps) et durée du premier flux audio, ou `None` si
-    ffprobe ne lit pas le fichier."""
-    async with _sondes:
-        try:
-            code, sortie, _ = await _executer(
-                "ffprobe", "-v", "error", "-select_streams", "a:0",
-                "-show_entries", "stream=codec_name,bit_rate:format=duration,bit_rate",
-                "-of", "json", str(fichier), delai=DELAI_SONDE,
-            )
-        except EchecConversion:
-            return None
-    if code != 0:
-        return None
+    """Codec, débit (kbps) et durée du premier flux audio, par la sonde du
+    cœur, ou `None` si ffprobe ne lit pas le fichier — ou n'a pas répondu à
+    temps : le juge rend alors `indecidable`, jamais `obsolete`."""
     try:
-        donnees = json.loads(sortie or b"{}")
-    except ValueError:
+        s = await moteur().sonder(fichier)
+    except EchecMoteur:
         return None
-    flux = (donnees.get("streams") or [{}])[0]
-    fmt = donnees.get("format") or {}
-    if not flux.get("codec_name"):
+    if s is None or not s.codec:
         return None
-
-    def kbps(v):
-        try:
-            return round(int(v) / 1000) or None
-        except (TypeError, ValueError):
-            return None
-
-    try:
-        duree = float(fmt.get("duration"))
-    except (TypeError, ValueError):
-        duree = None
-    return {"codec": flux["codec_name"], "debit": kbps(flux.get("bit_rate")) or kbps(fmt.get("bit_rate")),
-            "duree": duree}
+    return {"codec": s.codec, "debit": s.debit, "duree": s.duree}
 
 
 def nom_valide(nom: str) -> bool:
@@ -423,7 +411,9 @@ async def convertir(source: Path, cible: Path, debit: int, duree_source: float |
     # WMA tagué (2,40 s annoncées pour 2 s réelles). Une source abîmée garde
     # son en-tête : c'est l'écart avec lui qui la trahit.
     duree_source = await asyncio.to_thread(_duree_entete, source) or duree_source
-    delai = max(120.0, 2 * (duree_source or 0) + 60)
+    # Le délai du cœur pour une conversion : sous `ionice -c 3`, un encodage
+    # peut attendre le disque derrière la lecture en cours.
+    delai = 120.0 + 4 * (duree_source or 0)
     code, _, erreur = await _executer(
         "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(source),
         "-map", "0:a:0", "-map_metadata", "-1", "-vn",

@@ -10,12 +10,13 @@ passe par le tampon et le mode édition, et se révoque.
 
 from unisson.plugin import Contexte, TypeOperation
 
-from . import service
+from . import conversion, service
 from .routes import router
 
 
 def enregistrer(ctx: Contexte) -> None:
     service._ctx["ctx"] = ctx
+    conversion.brancher(ctx.conversion)
     ctx.routeur(router)
     ctx.type_operation(TypeOperation(
         "convertir.mp3", service.appliquer, service.annuler, service.verifier,
