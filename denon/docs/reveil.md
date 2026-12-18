@@ -178,6 +178,11 @@ le pilote la compte comme source réseau (`alias_source_reseau`). La radio
 (`IRADIO`), les favoris et les autres entrées restent des reprises de la
 main.
 
+Limite assumée : choisir Media Server à la télécommande pendant un réveil
+n'est plus vu comme une reprise, rien ne le distingue de l'annonce que
+l'ampli fait seul. Si le lecteur passe alors `STOPPED`, la séance relance
+(`relances_max`) avant de se retirer.
+
 ### Ce que le lot 4 a tranché là où la conception était muette
 
 - **Préparer avant d'allumer** : l'adresse réseau, le lien telnet, les
