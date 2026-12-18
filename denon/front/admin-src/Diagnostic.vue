@@ -132,7 +132,7 @@
       <template #header><p :style="sousTitre">À faire une fois, sur l'ampli et sur la box.</p></template>
       <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-3)">
         <li v-for="c in d.conseils" :key="c.code" style="display: flex; gap: var(--space-3); align-items: flex-start">
-          <span style="margin-top: 3px; color: var(--color-accent); display: inline-flex"><Icone nom="info" /></span>
+          <span style="margin-top: var(--space-0-5); color: var(--color-accent); display: inline-flex"><Icone nom="info" /></span>
           <div>
             <b v-if="TITRES[c.code]" style="font-weight: 600">{{ TITRES[c.code] }}</b> {{ c.message }}
             <template v-if="c.code === 'ip_fixe' && d.telnet.hote"><br><span style="color: var(--color-ink-faint)">Adresse actuelle : <span style="font-family: var(--font-mono)">{{ d.telnet.hote }}</span></span></template>

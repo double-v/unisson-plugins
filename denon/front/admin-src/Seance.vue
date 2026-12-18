@@ -83,6 +83,7 @@ watch(() => s.value?.piste?.id, () => { pochetteKo.value = false; });
 
 const degrade = computed(() => {
   const h = ((s.value?.piste?.id || 7) * 47) % 360;
+  // ds-exception: pochette de remplacement, teinte tirée de l'id de la piste (aucun rôle de couleur ne varie ainsi)
   return `linear-gradient(135deg, oklch(0.62 0.11 ${h}), oklch(0.32 0.07 ${h + 40}))`;
 });
 

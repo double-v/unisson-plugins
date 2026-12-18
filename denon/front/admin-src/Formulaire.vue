@@ -20,7 +20,7 @@
         <!-- Quand -->
         <div :style="bloc(0)">
           <h2 :style="titreBloc">Quand</h2>
-          <div :style="{ display: 'grid', gap: 'var(--space-4)', gridTemplateColumns: etroit ? '1fr' : 'minmax(0,2fr) minmax(8rem,1fr)' }">
+          <div :style="{ display: 'grid', gap: 'var(--space-4)', gridTemplateColumns: etroit ? '1fr' : 'minmax(0,2fr) minmax(var(--space-32),1fr)' }">
             <UiField :model-value="e.nom" label="Nom" placeholder="Semaine" :error="er.nom" @update:model-value="champ('nom', $event)" />
             <UiField :model-value="e.heure" label="Heure" type="time" :error="er.heure" :hint="`Heure de ${etat.fuseau}`"
               @update:model-value="champ('heure', $event)" />
