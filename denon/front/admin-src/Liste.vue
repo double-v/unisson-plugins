@@ -32,15 +32,15 @@
           <div :style="{ ...heureStyle, color: estInactive(l) ? 'var(--color-ink-faint)' : undefined }">
             {{ l.test ? l.heure.slice(0, 5) : hm(l.a.heure) }}<small v-if="l.test" style="font-size: var(--text-xs)">{{ l.heure.slice(5) }}</small>
           </div>
-          <div style="font-weight: 600; font-size: var(--text-sm); margin-top: 2px">{{ l.test ? l.nom : l.a.nom }}</div>
+          <div style="font-weight: 600; font-size: var(--text-sm); margin-top: var(--space-0-5)">{{ l.test ? l.nom : l.a.nom }}</div>
           <span v-if="l.test || l.a.jours === 0" style="font-size: var(--text-xs); color: var(--color-ink-faint)">une seule fois</span>
-          <span v-else :aria-label="libJours(l.a.jours)" style="display: inline-flex; gap: 2px; margin-top: var(--space-1)">
+          <span v-else :aria-label="libJours(l.a.jours)" style="display: inline-flex; gap: var(--space-0-5); margin-top: var(--space-1)">
             <span v-for="(j, k) in JOURS" :key="k" :style="jour(l.a.jours & (1 << k))">{{ j }}</span>
           </span>
         </div>
 
         <!-- ce qui se joue -->
-        <div :style="{ ...zone('quoi'), display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0, color: estInactive(l) ? 'var(--color-ink-faint)' : undefined }">
+        <div :style="{ ...zone('quoi'), display: 'flex', flexDirection: 'column', gap: 'var(--space-0-5)', minWidth: 0, color: estInactive(l) ? 'var(--color-ink-faint)' : undefined }">
           <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ l.quoi[0] }}</span>
           <span style="font-size: var(--text-xs); color: var(--color-ink-faint)">{{ l.quoi[1] }} · {{ db(l.a.volume_depart_db) }} → {{ db(l.a.volume_cible_db) }}
             {{ l.a.montee_s ? `en ${duree(l.a.montee_s)}` : "d'emblée" }} · {{ fin(l.a) }}</span>

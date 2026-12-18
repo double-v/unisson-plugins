@@ -586,7 +586,7 @@ const _hoisted_21$1 = { style: { "font-size": "var(--text-xs)", "color": "var(--
 const _hoisted_22$1 = { style: { "display": "flex", "flex-wrap": "wrap", "gap": "var(--space-2)", "align-items": "center" } };
 const _hoisted_23$1 = { style: { "font-family": "var(--font-mono)", "font-size": "12px", "color": "var(--color-ink-muted)", "display": "flex", "flex-wrap": "wrap", "gap": "var(--space-1) var(--space-4)" } };
 const _hoisted_24$1 = { style: { "margin": "0", "padding": "0", "list-style": "none", "display": "flex", "flex-direction": "column", "gap": "var(--space-3)" } };
-const _hoisted_25$1 = { style: { "margin-top": "3px", "color": "var(--color-accent)", "display": "inline-flex" } };
+const _hoisted_25$1 = { style: { "margin-top": "var(--space-0-5)", "color": "var(--color-accent)", "display": "inline-flex" } };
 const _hoisted_26$1 = {
   key: 0,
   style: { "font-weight": "600" }
@@ -1595,7 +1595,7 @@ const _sfc_main$3 = {
               }, [
                 __hote$2.createElementVNode("h2", { style: titreBloc }, "Quand"),
                 __hote$2.createElementVNode("div", {
-                  style: __hote$2.normalizeStyle({ display: "grid", gap: "var(--space-4)", gridTemplateColumns: __props.etroit ? "1fr" : "minmax(0,2fr) minmax(8rem,1fr)" })
+                  style: __hote$2.normalizeStyle({ display: "grid", gap: "var(--space-4)", gridTemplateColumns: __props.etroit ? "1fr" : "minmax(0,2fr) minmax(var(--space-32),1fr)" })
                 }, [
                   __hote$2.createVNode(__hote$2.unref(__hote.UiField), {
                     "model-value": e.nom,
@@ -2063,7 +2063,7 @@ const _hoisted_3$2 = {
   key: 0,
   style: { "font-size": "var(--text-xs)" }
 };
-const _hoisted_4$2 = { style: { "font-weight": "600", "font-size": "var(--text-sm)", "margin-top": "2px" } };
+const _hoisted_4$2 = { style: { "font-weight": "600", "font-size": "var(--text-sm)", "margin-top": "var(--space-0-5)" } };
 const _hoisted_5$2 = {
   key: 0,
   style: { "font-size": "var(--text-xs)", "color": "var(--color-ink-faint)" }
@@ -2339,7 +2339,7 @@ const _sfc_main$2 = {
                 l.test || l.a.jours === 0 ? (__hote$2.openBlock(), __hote$2.createElementBlock("span", _hoisted_5$2, "une seule fois")) : (__hote$2.openBlock(), __hote$2.createElementBlock("span", {
                   key: 1,
                   "aria-label": __hote$2.unref(libJours)(l.a.jours),
-                  style: { "display": "inline-flex", "gap": "2px", "margin-top": "var(--space-1)" }
+                  style: { "display": "inline-flex", "gap": "var(--space-0-5)", "margin-top": "var(--space-1)" }
                 }, [
                   (__hote$2.openBlock(true), __hote$2.createElementBlock(__hote$2.Fragment, null, __hote$2.renderList(__hote$2.unref(JOURS), (j, k) => {
                     return __hote$2.openBlock(), __hote$2.createElementBlock("span", {
@@ -2350,7 +2350,7 @@ const _sfc_main$2 = {
                 ], 8, _hoisted_6$2))
               ], 4),
               __hote$2.createElementVNode("div", {
-                style: __hote$2.normalizeStyle({ ...zone("quoi"), display: "flex", flexDirection: "column", gap: "2px", minWidth: 0, color: estInactive(l) ? "var(--color-ink-faint)" : void 0 })
+                style: __hote$2.normalizeStyle({ ...zone("quoi"), display: "flex", flexDirection: "column", gap: "var(--space-0-5)", minWidth: 0, color: estInactive(l) ? "var(--color-ink-faint)" : void 0 })
               }, [
                 __hote$2.createElementVNode("span", _hoisted_7$1, __hote$2.toDisplayString(l.quoi[0]), 1),
                 __hote$2.createElementVNode("span", _hoisted_8$1, __hote$2.toDisplayString(l.quoi[1]) + " · " + __hote$2.toDisplayString(__hote$2.unref(db)(l.a.volume_depart_db)) + " → " + __hote$2.toDisplayString(__hote$2.unref(db)(l.a.volume_cible_db)) + " " + __hote$2.toDisplayString(l.a.montee_s ? `en ${__hote$2.unref(duree)(l.a.montee_s)}` : "d'emblée") + " · " + __hote$2.toDisplayString(__hote$2.unref(fin)(l.a)), 1)
