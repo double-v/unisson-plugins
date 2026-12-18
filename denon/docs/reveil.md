@@ -161,6 +161,28 @@ immédiates. Le jour où le journal aura montré ce que l'ampli renvoie en
 lâchant (`CurrentTransportStatus`), on pourra ne relancer que sur
 `ERROR_OCCURRED`.
 
+### L'ampli qui annonce Media Server (0.6.1, 2026-12-18, #29)
+
+Depuis le 30 novembre, tous les réveils se retiraient au bout de deux
+secondes : `SINET` à l'allumage, puis, au moment où la piste est poussée en
+DLNA, l'ampli annonce `SISERVER` de lui-même. L'ampli téléchargeait bien le
+flux, mais la séance lisait `SERVER` comme « autre source » et se retirait
+avant la montée du volume : la piste jouait à −54,5 dB, inaudible, puis
+l'ampli restait sur Media Server vide (« empty »). Jusqu'au 24 novembre, il
+restait sur `NET` pendant la lecture. Le 25, il annonce `SISERVER` pour la
+première fois, en pleine séance, juste après un `SetAVTransportURI` de
+repli.
+
+`SERVER` est la sous-source réseau où joue le lecteur DLNA de l'AVR-X4000 :
+le pilote la compte comme source réseau (`alias_source_reseau`). La radio
+(`IRADIO`), les favoris et les autres entrées restent des reprises de la
+main.
+
+Limite assumée : choisir Media Server à la télécommande pendant un réveil
+n'est plus vu comme une reprise, rien ne le distingue de l'annonce que
+l'ampli fait seul. Si le lecteur passe alors `STOPPED`, la séance relance
+(`relances_max`) avant de se retirer.
+
 ### Ce que le lot 4 a tranché là où la conception était muette
 
 - **Préparer avant d'allumer** : l'adresse réseau, le lien telnet, les

@@ -49,6 +49,12 @@ class Avrx4000:
     #   collé à `Play` coupe la lecture (R0 du 2026-11-01), envoyé quelques
     #   secondes avant il tient : la séance l'envoie à l'allumage ;
     source_reseau: str | None = "SINET"
+    # - les autres noms que l'ampli donne à cette source pendant la lecture
+    #   DLNA. Depuis le 2026-11-30 (#29), l'AVR-X4000 annonce `SISERVER`
+    #   (Media Server) dès qu'on lui pousse une piste : c'est la sous-source
+    #   réseau où joue le lecteur, pas un geste. La radio, les favoris et les
+    #   autres services restent des reprises de la main ;
+    alias_source_reseau: frozenset[str] = frozenset({"SERVER"})
     # - le temps de sortie de veille avant que `Play` prenne (le réglage
     #   `delai_reveil_s` du plugin le remplace) ;
     delai_reveil_s: float = 8.0
@@ -106,8 +112,11 @@ class Avrx4000:
         return f"MV{_arrondi((db + 80) * 10):03d}"
 
     def est_source_reseau(self, source: str | None) -> bool:
-        """La source de l'état (`NET` après `SINET`) est-elle la source réseau ?"""
-        return self.source_reseau is not None and source == self.source_reseau.removeprefix("SI")
+        """La source de l'état (`NET` après `SINET`, ou `SERVER` pendant la
+        lecture DLNA) est-elle la source réseau ?"""
+        if self.source_reseau is None or source is None:
+            return False
+        return source == self.source_reseau.removeprefix("SI") or source in self.alias_source_reseau
 
     def volume_plus(self) -> str:
         return "MVUP"

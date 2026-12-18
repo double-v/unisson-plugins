@@ -589,6 +589,44 @@ async def test_reprise_de_la_main_sans_mise_en_veille(banc, adresse, longues, db
     assert (await relire(b.session, a["id"]))["dernier_resultat"] == "reprise_en_main"
 
 
+async def test_l_ampli_qui_annonce_media_server_n_est_pas_une_reprise(banc, adresse, longues, db_session, caplog):
+    """Le réveil depuis le 2026-11-30 (#29) : l'AVR-X4000 passe seul de
+    `NET` à `SERVER` (Media Server) dès qu'on lui pousse la piste en DLNA.
+    C'est la sous-source réseau où joue le lecteur, pas un geste : la séance
+    continue et la montée du volume va jusqu'à la cible."""
+    caplog.set_level(logging.INFO, logger="unisson.plugin.denon")
+    b = await banc()
+    pl = await playlist(db_session, longues[:2])
+    await b.lancer(contexte="playlist", contexte_id=pl, fin_mode="sans_limite", fin_valeur=None,
+                   volume_depart_db=-50, volume_cible_db=-46, montee_s=1)
+    await attendre(lambda: b.dmr.etat == "PLAYING" and b.lien.etat["source"] == "NET", delai=10)
+    await b.ampli.pousser("SISERVER\r")
+    await attendre(lambda: b.seances.courante is not None
+                   and b.seances.courante.montee in ("finie", "interrompue"), delai=15)
+    await asyncio.sleep(0.5)  # quelques suivis après la trame
+    assert b.seances.en_cours
+    assert b.seances.courante.montee == "finie"
+    assert b.lien.etat["source"] == "SERVER"
+    assert volumes(b)[-1] == -46
+    assert not any("reprend la main" in m or "pas sur la source réseau" in m for m in caplog.messages)
+    assert await b.seances.arreter() is True
+    assert await b.fin() == "arretee"
+
+
+@pytest.mark.parametrize("source", ["IRADIO", "FAVORITES"])
+async def test_une_autre_source_reseau_reste_une_reprise(banc, adresse, longues, db_session, source):
+    """Seul Media Server est la source du lecteur DLNA : la radio ou les
+    favoris, choisis à la télécommande, restent une reprise de la main."""
+    b = await banc()
+    pl = await playlist(db_session, longues[:2])
+    await b.lancer(contexte="playlist", contexte_id=pl, fin_mode="sans_limite", fin_valeur=None, montee_s=0)
+    await attendre(lambda: b.dmr.etat == "PLAYING" and b.lien.etat["source"] == "NET", delai=10)
+    await asyncio.sleep(0.8)  # au-delà de la fenêtre de grâce du changement de piste
+    await b.ampli.pousser(f"SI{source}\r")
+    assert await b.fin() == "reprise_en_main"
+    assert "ZMOFF" not in b.telnet()
+
+
 async def test_sans_duree_un_stop_pendant_que_reltime_avance_est_une_reprise(banc, adresse, longues, db_session):
     b = await banc(cadence=replace(CADENCE, relances_max=0))
     pl = await playlist(db_session, longues[2:3])  # TrackDuration NOT_IMPLEMENTED, pas de durée en base

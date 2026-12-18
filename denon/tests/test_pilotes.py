@@ -62,3 +62,10 @@ def test_le_reveil_ne_touche_que_la_zone_principale():
     # PWON réveillerait aussi les zones 2 et 3 ; PWSTANDBY couperait une
     # zone 2 qui jouait déjà.
     assert (P.zone_principale(True), P.zone_principale(False)) == ("ZMON", "ZMOFF")
+
+
+@pytest.mark.parametrize("source, attendu", [("NET", True), ("SERVER", True), ("IRADIO", False),
+                                             ("FAVORITES", False), ("GAME", False), (None, False)])
+def test_media_server_est_la_source_reseau(source, attendu):
+    # #29 : l'AVR-X4000 annonce `SISERVER` pendant la lecture DLNA.
+    assert P.est_source_reseau(source) is attendu
