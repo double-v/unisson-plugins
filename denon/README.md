@@ -263,7 +263,9 @@ Les valeurs du pilote `avrx4000` sont provisoires :
   plus de source, se fondait sur un R0 fait avec l'ampli déjà sur le
   réseau). `SINET` collé à `Play` coupe la lecture (R0 du 2026-11-01) ;
   envoyé à l'allumage, quelques secondes avant, la lecture tient. La séance
-  guette de nouveau « autre source » par telnet ;
+  guette de nouveau « autre source » par telnet. Pendant la lecture DLNA,
+  l'ampli annonce aussi `SISERVER` (Media Server) depuis le 2026-11-30 :
+  c'est la même source, pas une reprise (`alias_source_reseau`, 0.6.1, #29) ;
 - `delai_reveil_s = 8` : le temps de sortie de veille avant qu'un `Play`
   prenne, et si un `MV` ou un `SI` envoyé pendant ce temps est perdu (la
   séance les renvoie après le délai) ;
